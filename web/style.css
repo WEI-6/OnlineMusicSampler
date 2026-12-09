@@ -66,6 +66,8 @@ input[readonly] { color: var(--muted); }
 .output-controls select { display: block; width: min(260px, 100%); }
 .output-status { color: var(--muted); font-size: 13px; margin: 8px 0 0; }
 .output-status:empty { display: none; }
+.mixer-shortcuts { color: var(--muted); font-size: 13px; margin: 8px 0 0; }
+.mixer-shortcuts kbd { color: #f1f2f7; white-space: nowrap; }
 .mixer-channels { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-top: 12px; }
 .channel { background: #21252e; padding: 12px; border: 1px solid var(--border); border-radius: 10px; min-width: 0; }
 .channel-buttons { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 96px), 1fr)); gap: 6px; margin: 10px 0 12px; }

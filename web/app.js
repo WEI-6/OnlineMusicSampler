@@ -836,6 +836,11 @@ function cloneControls(template, prefix) {
   return panel;
 }
 
+const playbackKeys = 'qwer';
+const louderKeys = 'asdf';
+const quieterKeys = 'zxcv';
+const volumeStep = 5;
+
 ['Drums', 'Bass', 'Chords', 'Vocals'].forEach((name, index) => {
   const prefix = `track-${index + 1}-`;
   const track = cloneControls(template, prefix);
@@ -845,6 +850,74 @@ function cloneControls(template, prefix) {
   channel.querySelector('h3').textContent = name;
   channel.setAttribute('aria-labelledby', `${prefix}channel-title`);
   tracks.append(track);
+  const play = channel.querySelector('[data-control="play"]');
+  const volume = channel.querySelector('[data-control="volume"]');
+  play.setAttribute('aria-keyshortcuts', playbackKeys[index].toUpperCase());
+  volume.setAttribute('aria-keyshortcuts', `${louderKeys[index].toUpperCase()} ${quieterKeys[index].toUpperCase()}`);
   channels.append(channel);
   createTrack(track, channel, files, index);
+});
+
+const samplerMode = document.getElementById('sampler-mode');
+const heldVolumeKeys = new Map();
+
+function releaseVolumeKey(key) {
+  clearTimeout(heldVolumeKeys.get(key));
+  heldVolumeKeys.delete(key);
+}
+
+function releaseVolumeKeys() {
+  for (const key of heldVolumeKeys.keys()) releaseVolumeKey(key);
+}
+
+function isEditing(target) {
+  return target instanceof Element && (target.isContentEditable
+    || target.closest('input:not([type="range"]), textarea, select'));
+}
+
+window.addEventListener('blur', releaseVolumeKeys);
+document.addEventListener('visibilitychange', releaseVolumeKeys);
+document.addEventListener('focusin', event => {
+  if (isEditing(event.target)) releaseVolumeKeys();
+});
+document.addEventListener('keyup', event => releaseVolumeKey(event.code || event.key.toLowerCase()));
+
+document.addEventListener('keydown', event => {
+  if (samplerMode.hidden || event.defaultPrevented || event.isComposing
+      || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return;
+  if (isEditing(event.target)) return;
+
+  const key = event.key.toLowerCase();
+  if (key.length !== 1) return;
+  const transportIndex = playbackKeys.indexOf(key);
+  if (transportIndex >= 0) {
+    event.preventDefault();
+    if (!event.repeat) channels.children[transportIndex].querySelector('[data-control="play"]').click();
+    return;
+  }
+
+  const louderIndex = louderKeys.indexOf(key);
+  const index = louderIndex >= 0 ? louderIndex : quieterKeys.indexOf(key);
+  if (index < 0) return;
+  event.preventDefault();
+  const physicalKey = event.code || key;
+  if (event.repeat || heldVolumeKeys.has(physicalKey)) return;
+  const volume = channels.children[index].querySelector('[data-control="volume"]');
+  const step = louderIndex >= 0 ? volumeStep : -volumeStep;
+  function adjustVolume() {
+    const value = Math.max(Number(volume.min), Math.min(Number(volume.max), volume.valueAsNumber + step));
+    if (value === volume.valueAsNumber) return;
+    volume.value = value;
+    volume.dispatchEvent(new Event('input', { bubbles: true }));
+  }
+  function repeatVolume() {
+    if (samplerMode.hidden || isEditing(document.activeElement)) {
+      releaseVolumeKey(physicalKey);
+      return;
+    }
+    adjustVolume();
+    heldVolumeKeys.set(physicalKey, setTimeout(repeatVolume, 90));
+  }
+  adjustVolume();
+  heldVolumeKeys.set(physicalKey, setTimeout(repeatVolume, 250));
 });
