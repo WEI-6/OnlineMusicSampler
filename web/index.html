@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Loop Sampler</title>
+  <link rel="stylesheet" href="/style.css">
+  <script src="/app.js" defer></script>
+  <script src="/youtube.js" defer></script>
+</head>
+<body>
+  <header class="top"><span class="mark" aria-hidden="true">↻</span> Loop Sampler</header>
+  <main>
+    <h1>Four-track sampler</h1>
+    <nav class="modes" aria-label="Sampler modes">
+      <button id="show-sampler" type="button" aria-pressed="true">Sampler</button>
+      <button id="show-preview" type="button" aria-pressed="false">YouTube preview</button>
+    </nav>
+    <section id="youtube-preview" class="panel preview-mode" hidden aria-labelledby="preview-title">
+      <h2 id="preview-title">YouTube preview</h2>
+      <div class="output-controls">
+        <p id="preview-output" role="status">Preview output: system default. Select your headphones in your system’s sound settings.</p>
+        <button id="refresh-preview-outputs" type="button" hidden>Refresh outputs</button>
+      </div>
+      <form id="preview-form">
+        <label>YouTube link or video ID<input id="youtube-url" required placeholder="https://www.youtube.com/watch?v=…"></label>
+        <button type="submit">Preview video</button>
+      </form>
+      <p id="preview-status" role="status"></p>
+      <div id="youtube-player" class="youtube-player" hidden></div>
+      <div class="modes capture-controls">
+        <button id="record-preview" type="button">Record preview</button>
+        <button id="stop-recording" type="button" disabled>Stop &amp; add to library</button>
+      </div>
+      <p id="record-status" role="status"></p>
+      <form id="import-form">
+        <label>Import an original MP4<input id="clip-file" type="file" accept=".mp4,video/mp4" required></label>
+        <button type="submit">Add to library</button>
+      </form>
+      <p id="import-status" role="status"></p>
+    </section>
+    <div id="sampler-mode">
+    <section class="mixer" aria-labelledby="mixer-title">
+      <div class="mixer-header">
+        <h2 id="mixer-title">Mixer</h2>
+        <div class="output-controls">
+          <label>Mix output <select id="mix-output" aria-describedby="mix-output-status" disabled><option value="default">System default</option></select></label>
+          <button id="choose-output" type="button" hidden>Choose device</button>
+          <button id="refresh-outputs" type="button" hidden>Refresh outputs</button>
+          <button id="enable-outputs" type="button" aria-describedby="mix-output-status" hidden>Enable device access</button>
+        </div>
+      </div>
+      <p id="mix-output-status" class="output-status" role="status"></p>
+      <div id="mixer-channels" class="mixer-channels"></div>
+    </section>
+    <div id="tracks" class="tracks"></div>
+    </div>
+  </main>
+  <template id="track-template">
+    <section class="track">
+      <h2 id="track-title" class="track-title"></h2>
+      <div class="workspace">
+      <section class="panel preview" aria-label="Video and loop editor">
+        <div class="video-frame"><video id="video" playsinline preload="metadata" aria-label="Source video"></video></div>
+        <div class="editor">
+          <div class="line"><h3>Loop region</h3><output id="tempo">— BPM</output></div>
+          <canvas id="wave" aria-label="Audio waveform. Drag the highlighted region to move the loop. The gold line shows the sample envelope. Drag outside it or use Shift and the mouse wheel to pan. Use Control or Command and the mouse wheel to zoom."></canvas>
+          <div class="line scale"><span id="view-start">0:00.00</span><span id="duration">—</span></div>
+          <div class="line zoom-controls">
+            <span id="loop-duration"></span>
+            <div class="zoom-buttons" role="group" aria-label="Waveform zoom">
+              <button id="zoom-out" type="button" aria-label="Zoom out" disabled>−</button>
+              <output id="zoom-level" aria-live="polite">1×</output>
+              <button id="zoom-in" type="button" aria-label="Zoom in" disabled>+</button>
+            </div>
+          </div>
+          <div class="fields">
+            <label>Start (s)<input id="start" type="number" min="0" step="0.01" value="0.00" disabled></label>
+            <div class="bpm-control">
+              <div class="dial" id="bpm-dial"><input id="bpm" type="range" min="50" max="150" step="0.01" value="100" aria-label="Playback BPM" disabled></div>
+              <label class="bpm-value">Playback BPM<input id="target-bpm" type="number" step="0.01" placeholder="—" disabled></label>
+            </div>
+          </div>
+          <div class="fade-controls">
+            <label><span>Env. start <output id="envelope-start-value">0%</output></span><span class="dial"><input id="envelope-start" type="range" min="0" max="99" value="0" aria-label="Envelope start" disabled></span></label>
+            <label><span>Attack <output id="attack-value">0.00 s</output></span><span class="dial"><input id="attack" type="range" min="0" max="127" value="0" aria-label="Attack" disabled></span></label>
+            <label><span>Env. end <output id="hold-value">100%</output></span><span class="dial"><input id="hold" type="range" min="1" max="100" value="100" aria-label="Envelope end" disabled></span></label>
+            <label><span>Release <output id="release-value">0.00 s</output></span><span class="dial"><input id="release" type="range" min="0" max="127" value="0" aria-label="Release" disabled></span></label>
+          </div>
+        </div>
+      </section>
+      <aside class="panel settings">
+        <label for="source">Source video</label>
+        <select id="source" disabled></select>
+        <div class="options">
+          <label>Length
+            <select id="bars">
+              <option value="1">1 bar</option>
+              <option value="2">2 bars</option>
+              <option value="4" selected>4 bars</option>
+              <option value="5">5 bars</option>
+              <option value="6">6 bars</option>
+              <option value="8">8 bars</option>
+            </select>
+          </label>
+          <label>Downbeat (optional)<input id="downbeat" type="number" min="0" step="0.01" placeholder="Seconds"></label>
+        </div>
+        <button id="analyze" disabled>Find loops</button>
+        <div class="results"><h3>Suggestions</h3><p id="status" role="status">Loading video library…</p><div id="suggestions"></div></div>
+      </aside>
+      </div>
+    </section>
+  </template>
+  <template id="channel-template">
+    <section class="channel">
+      <h3 id="channel-title"></h3>
+      <div class="channel-buttons">
+        <button id="play" type="button" disabled>▶ Start loop</button>
+        <button id="lock" type="button" aria-pressed="false" disabled>Lock audio</button>
+      </div>
+      <div class="channel-controls">
+        <label class="volume">Volume <input id="volume" type="range" min="0" max="100" step="1" value="100" orient="vertical"><output id="volume-level" for="volume">100%</output></label>
+        <div class="effects">
+          <label>Reverb <output id="reverb-level" for="reverb">0%</output><input id="reverb" type="range" min="0" max="100" step="1" value="0"></label>
+          <label>Delay <output id="delay-level" for="delay">0%</output><input id="delay" type="range" min="0" max="100" step="1" value="0"></label>
+        </div>
+      </div>
+    </section>
+  </template>
+</body>
+</html>
