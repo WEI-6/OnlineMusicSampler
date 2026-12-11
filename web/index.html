@@ -14,20 +14,21 @@
     <h1>Four-track sampler</h1>
     <nav class="modes" aria-label="Sampler modes">
       <button id="show-sampler" type="button" aria-pressed="true">Sampler</button>
-      <button id="show-preview" type="button" aria-pressed="false">YouTube preview</button>
+      <button id="show-preview" type="button" aria-pressed="false">Video preview</button>
     </nav>
     <section id="youtube-preview" class="panel preview-mode" hidden aria-labelledby="preview-title">
-      <h2 id="preview-title">YouTube preview</h2>
+      <h2 id="preview-title">Video preview</h2>
       <div class="output-controls">
         <p id="preview-output" role="status">Preview output: system default. Select your headphones in your system’s sound settings.</p>
         <button id="refresh-preview-outputs" type="button" hidden>Refresh outputs</button>
       </div>
       <form id="preview-form">
-        <label>YouTube link or video ID<input id="youtube-url" required placeholder="https://www.youtube.com/watch?v=…"></label>
+        <label>YouTube or Instagram Reel link<input id="youtube-url" required placeholder="Paste a link or YouTube video ID"></label>
         <button type="submit">Preview video</button>
       </form>
       <p id="preview-status" role="status"></p>
       <div id="youtube-player" class="youtube-player" hidden></div>
+      <a id="preview-external-link" target="_blank" rel="noopener noreferrer" hidden>Open on Instagram</a>
       <div class="modes capture-controls">
         <button id="record-preview" type="button">Record preview</button>
         <button id="stop-recording" type="button" disabled>Stop &amp; add to library</button>

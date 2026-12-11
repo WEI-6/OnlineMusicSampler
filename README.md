@@ -42,7 +42,7 @@ Open [http://127.0.0.1:8000](http://127.0.0.1:8000) on the same computer. Keep t
 
 ## 3. Try a loop
 
-1. In **Sampler**, choose an MP4 under **Source video** on any track. The app loads MP4s from `test_video/`. You can add files to that folder and refresh, or use **YouTube preview → Import an original MP4** to add a file with both audio and video.
+1. In **Sampler**, choose an MP4 under **Source video** on any track. The app loads MP4s from `test_video/`. You can add files to that folder and refresh, or use **Video preview → Import an original MP4** to add a file with both audio and video.
 2. Choose a length and click **Find loops**. The first analysis can take longer while librosa initializes.
 3. Select a suggestion, then click **Start loop** in the mixer. Drag the highlighted region or edit **Start (s)** to move the loop. Use the **−** and **+** buttons to zoom. While zoomed in, drag outside the highlighted region or use **Shift + mouse wheel** to pan horizontally.
 
@@ -57,7 +57,7 @@ Volume keys can be held together and repeat independently. Each step changes the
 
 ## YouTube preview and audio output
 
-Paste a YouTube link or video ID into **YouTube preview** and click **Preview video**. Embedding requires an internet connection and a video that allows embedding. The preview uses the YouTube IFrame Player API and requires no API key. Capture and reuse of YouTube content through an API client are subject to [YouTube’s Developer Policies](https://developers.google.com/youtube/terms/developer-policies).
+Paste a YouTube link, YouTube video ID, or public Instagram Reel link into **Video preview** and click **Preview video**. If Instagram does not make a Reel available in the embed, use **Open on Instagram**. Embedding requires an internet connection and a video that allows embedding. The preview uses the YouTube IFrame Player API and requires no API key. Capture and reuse of YouTube content through an API client are subject to [YouTube’s Developer Policies](https://developers.google.com/youtube/terms/developer-policies).
 
 For headphone cueing, set the headphones as your system default for YouTube, then choose a second device under **Mix output** for the sampler. If Chrome hides the device list, click **Enable device access** when shown. The app releases the microphone stream immediately after obtaining permission. **Refresh outputs** rechecks the list after you connect a device.
 

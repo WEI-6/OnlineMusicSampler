@@ -5,6 +5,8 @@
   let player;
   let api;
   let previewId;
+  let instagramReel;
+  const externalLink = get('preview-external-link');
   const recordButton = get('record-preview');
   const stopButton = get('stop-recording');
   const recordStatus = get('record-status');
@@ -57,8 +59,13 @@
     previewPanel.hidden = !visible;
     get('show-sampler').setAttribute('aria-pressed', String(!visible));
     get('show-preview').setAttribute('aria-pressed', String(visible));
-    if (visible) rememberPosition();
-    else player?.pauseVideo?.();
+    if (visible) {
+      rememberPosition();
+      if (instagramReel && !playerContainer.firstElementChild) renderInstagram();
+    } else {
+      player?.pauseVideo?.();
+      if (instagramReel) playerContainer.replaceChildren();
+    }
   }
 
   function videoId(value) {
@@ -79,6 +86,25 @@
       else if (['shorts', 'embed', 'live'].includes(parts[0])) id = parts[1];
     }
     return valid(id) ? id : null;
+  }
+
+  function instagramUrl(value) {
+    try {
+      const url = new URL(value.includes('://') ? value : `https://${value}`);
+      if (!['http:', 'https:'].includes(url.protocol) || !['instagram.com', 'www.instagram.com'].includes(url.hostname)) return null;
+      const match = /^\/reels?\/([A-Za-z0-9_-]{1,32})\/?$/.exec(url.pathname);
+      return match ? `https://www.instagram.com/reel/${match[1]}/` : null;
+    } catch {
+      return null;
+    }
+  }
+
+  function renderInstagram() {
+    const frame = document.createElement('iframe');
+    frame.title = 'Instagram Reel';
+    frame.src = `${instagramReel}embed/`;
+    frame.allowFullscreen = true;
+    playerContainer.replaceChildren(frame);
   }
 
   function loadPlayerApi() {
@@ -112,9 +138,25 @@
   get('show-preview').addEventListener('click', () => showPreview(true));
   get('preview-form').addEventListener('submit', async event => {
     event.preventDefault();
-    const id = videoId(get('youtube-url').value.trim());
-    if (!id) {
-      previewStatus.textContent = 'Enter a valid YouTube link or video ID.';
+    const value = get('youtube-url').value.trim();
+    const reel = instagramUrl(value);
+    const id = videoId(value);
+    if (!reel && !id) {
+      previewStatus.textContent = 'Enter a YouTube link or video ID, or an Instagram Reel link.';
+      return;
+    }
+    if (reel) {
+      player?.destroy();
+      player = undefined;
+      instagramReel = reel;
+      previewId = `instagram-${new URL(reel).pathname.split('/')[2]}`;
+      recordButton.disabled = false;
+      playerContainer.hidden = false;
+      playerContainer.classList.add('instagram-player');
+      externalLink.href = reel;
+      externalLink.hidden = false;
+      previewStatus.textContent = 'If the Reel is unavailable here, open it on Instagram.';
+      renderInstagram();
       return;
     }
     const button = event.currentTarget.querySelector('button');
@@ -123,6 +165,10 @@
     try {
       await loadPlayerApi();
       player?.destroy();
+      instagramReel = undefined;
+      externalLink.hidden = true;
+      recordButton.disabled = true;
+      playerContainer.classList.remove('instagram-player');
       playerContainer.hidden = false;
       const mount = document.createElement('div');
       playerContainer.replaceChildren(mount);
@@ -174,7 +220,7 @@
         await videoTrack.cropTo(target);
         if (videoTrack.readyState !== 'live') throw new Error('Tab sharing ended.');
       } catch {
-        throw new Error('Could not crop to the YouTube player. Start recording again and select this sampler tab.');
+        throw new Error('Could not crop to the video player. Start recording again and select this sampler tab.');
       }
       const mimeType = ['video/webm;codecs=vp8,opus', 'video/webm', 'video/mp4']
         .find(type => MediaRecorder.isTypeSupported(type));
@@ -224,7 +270,7 @@
       document.documentElement.classList.add('recording-preview');
       recording = { recorder };
       stopButton.disabled = false;
-      recordStatus.textContent = 'Recording the YouTube player area. Play the section you want to sample.';
+      recordStatus.textContent = 'Recording the video player area. Play the section you want to sample.';
     } catch (error) {
       stream?.getTracks().forEach(track => track.stop());
       recordButton.disabled = false;
